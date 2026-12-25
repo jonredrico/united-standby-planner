@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: united-standby-planner
+    runtime: node
+    plan: starter
+    buildCommand: echo 'No build step required'
+    startCommand: node server.js
+    healthCheckPath: /api/status
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STANDBY_APP_USER
+        sync: false
+      - key: STANDBY_APP_PASSWORD
+        sync: false

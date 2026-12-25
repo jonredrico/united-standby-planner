@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#071b31" />
+  <title>United Standby Planner</title>
+  <style>
+    :root {
+      --navy: #071b31; --navy2: #0e2c4c; --blue: #1769aa; --sky: #e9f3fb;
+      --ink: #172536; --muted: #637387; --line: #d8e1ea; --paper: #f4f7fa;
+      --white: #fff; --good: #18794e; --warn: #946200; --bad: #a83434;
+      --shadow: 0 14px 36px rgba(9, 28, 48, .08); --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
+    .shell { max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .topbar { background: linear-gradient(115deg, var(--navy), var(--navy2)); color: white; padding: 26px 28px; border-radius: 20px; box-shadow: var(--shadow); display:flex; justify-content:space-between; gap:20px; align-items:flex-start; }
+    .eyebrow { color:#a9c9e6; text-transform:uppercase; letter-spacing:.13em; font-size:11px; font-weight:800; }
+    h1 { margin:5px 0 5px; font-size:28px; letter-spacing:-.03em; }
+    .subtitle { color:#d4e2ef; max-width:760px; }
+    .carrier-pill { border:1px solid rgba(255,255,255,.24); padding:7px 11px; border-radius:999px; white-space:nowrap; font-size:12px; font-weight:800; }
+    .sourcebar { margin:16px 0 20px; padding:13px 16px; border:1px solid #e4c77d; background:#fff8e7; border-radius:12px; display:flex; gap:12px; align-items:flex-start; }
+    .source-dot { width:9px; height:9px; border-radius:50%; background:#c58a13; margin-top:5px; flex:0 0 auto; }
+    .sourcebar strong { display:block; margin-bottom:2px; }
+    .sourcebar p { margin:0; color:#73591d; }
+    .layout { display:grid; grid-template-columns: minmax(300px, 390px) minmax(0, 1fr); gap:20px; align-items:start; }
+    .panel { background:var(--white); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+    .panel-head { padding:18px 20px 13px; border-bottom:1px solid var(--line); }
+    .panel-head h2 { font-size:16px; margin:0; }
+    .panel-head p { color:var(--muted); margin:4px 0 0; font-size:12px; }
+    .panel-body { padding:18px 20px 20px; }
+    .section-label { color:#4f6277; font-size:11px; text-transform:uppercase; letter-spacing:.1em; font-weight:800; margin:17px 0 9px; }
+    .section-label:first-child { margin-top:0; }
+    label { display:block; font-weight:700; font-size:12px; color:#34465a; margin-bottom:5px; }
+    input, select { font:inherit; color:var(--ink); background:#fff; border:1px solid #cbd6e1; border-radius:9px; padding:10px 11px; width:100%; min-width:0; outline:none; }
+    input:focus, select:focus { border-color:#4d8dc2; box-shadow:0 0 0 3px rgba(23,105,170,.12); }
+    input[type=checkbox], input[type=radio] { width:auto; accent-color:var(--blue); }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+    .field { min-width:0; margin-bottom:11px; }
+    .airport-add { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:7px; }
+    .airport-add button { padding:0 13px; }
+    .chips { display:flex; flex-wrap:wrap; gap:6px; min-height:25px; margin-top:7px; }
+    .chip { display:inline-flex; align-items:center; gap:6px; background:var(--sky); color:#164b78; border:1px solid #c7deef; padding:4px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+    .chip button { border:0; background:transparent; color:inherit; padding:0; cursor:pointer; font-size:15px; line-height:1; }
+    .hint { color:var(--muted); font-size:11px; margin-top:5px; }
+    .checks { display:flex; gap:13px; flex-wrap:wrap; }
+    .check { display:flex; align-items:center; gap:6px; font-size:12px; color:#34465a; font-weight:600; }
+    .segmented { display:flex; padding:3px; border:1px solid var(--line); border-radius:10px; background:#f4f7fa; gap:3px; }
+    .segmented label { flex:1; margin:0; cursor:pointer; }
+    .segmented input { position:absolute; opacity:0; pointer-events:none; }
+    .segmented span { display:block; text-align:center; padding:8px 7px; border-radius:7px; font-size:12px; color:#53677c; }
+    .segmented input:checked + span { background:#fff; color:#125b94; box-shadow:0 1px 4px rgba(0,0,0,.12); font-weight:800; }
+    .toggleline { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid #edf1f5; gap:12px; }
+    .toggleline:last-child { border-bottom:0; }
+    .toggleline strong { display:block; font-size:12px; }
+    .toggleline small { display:block; color:var(--muted); font-size:11px; }
+    .seniority { background:#f0f6fb; border:1px solid #d9e8f4; border-radius:10px; padding:10px 12px; margin-top:10px; }
+    .seniority .date { font-size:17px; font-weight:800; color:#0e4c7d; font-variant-numeric:tabular-nums; }
+    .seniority small { color:#5c7186; display:block; }
+    button { border:0; border-radius:9px; background:var(--blue); color:white; padding:11px 14px; font:inherit; font-size:12px; font-weight:800; cursor:pointer; transition:transform .08s, background .15s; }
+    button:hover { background:#0d578f; }
+    button:active { transform:translateY(1px); }
+    button:disabled { cursor:not-allowed; opacity:.55; }
+    .secondary { background:#eaf1f7; color:#164b78; }
+    .secondary:hover { background:#dceaf5; }
+    .search-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:17px; }
+    .search-actions button { min-height:44px; }
+    .results-panel { min-height:640px; overflow:hidden; }
+    .results-head { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:18px 20px; border-bottom:1px solid var(--line); }
+    .results-head h2 { margin:0; font-size:17px; }
+    .results-head p { margin:3px 0 0; color:var(--muted); font-size:12px; }
+    .results-meta { text-align:right; color:var(--muted); font-size:11px; }
+    .empty { padding:70px 25px; text-align:center; color:var(--muted); }
+    .empty-mark { width:48px; height:48px; border-radius:15px; display:grid; place-items:center; margin:0 auto 14px; color:#206da5; background:#e8f2fa; font-size:22px; font-weight:900; }
+    .empty h3 { color:#26394d; margin:0 0 7px; }
+    .empty p { max-width:420px; margin:0 auto; font-size:12px; }
+    .results-list { padding:14px; display:grid; gap:12px; }
+    .route-card { border:1px solid var(--line); border-radius:13px; overflow:hidden; background:white; }
+    .route-top { padding:14px 16px; display:flex; gap:16px; justify-content:space-between; align-items:flex-start; background:#fbfdff; border-bottom:1px solid #e8eef4; }
+    .route-title { font-size:16px; font-weight:850; letter-spacing:-.02em; }
+    .route-sub { color:var(--muted); font-size:11px; margin-top:3px; }
+    .route-right { text-align:right; white-space:nowrap; }
+    .fare { font-size:16px; font-weight:850; color:#125b94; }
+    .fare small { display:block; color:var(--muted); font-size:10px; font-weight:600; }
+    .rank-badge { display:inline-block; background:#e8f2fa; color:#145887; border-radius:7px; padding:4px 7px; font-size:10px; font-weight:800; margin-top:6px; }
+    .journey { padding:12px 16px 6px; }
+    .journey-head { font-size:11px; font-weight:850; text-transform:uppercase; letter-spacing:.08em; color:#596d81; margin-bottom:9px; }
+    .segment { border-left:2px solid #c7dced; margin:0 0 12px 4px; padding:0 0 0 13px; }
+    .segment-head { display:flex; justify-content:space-between; gap:12px; font-size:12px; font-weight:800; }
+    .segment-head span:last-child { color:#51677d; font-weight:650; text-align:right; }
+    .segment-sub { font-size:10px; color:var(--muted); margin:3px 0 7px; }
+    .cabin-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:11px; min-width:540px; }
+    th { color:#627487; text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:.04em; background:#f7f9fb; font-weight:800; }
+    th, td { padding:7px 8px; border-bottom:1px solid #edf1f5; white-space:nowrap; }
+    td:first-child { font-weight:750; color:#2e4257; }
+    .fit { font-weight:850; }
+    .fit.yes { color:var(--good); }
+    .fit.no { color:var(--bad); }
+    .fit.unknown { color:var(--warn); }
+    .footnote { padding:0 16px 14px; color:#718195; font-size:10px; }
+    .error { margin:14px; padding:14px; border-radius:10px; background:#fff1f1; color:#8e2c2c; border:1px solid #efc6c6; font-size:12px; }
+    .notice { margin:14px; padding:12px 14px; border-radius:10px; background:#fff8e7; color:#765b1c; border:1px solid #ead9a8; font-size:12px; }
+    .loading { display:flex; justify-content:center; align-items:center; gap:10px; min-height:190px; color:#53677c; font-size:12px; }
+    .spinner { width:17px; height:17px; border:2px solid #c7d8e7; border-top-color:#1769aa; border-radius:50%; animation:spin .8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .bottomnote { color:#708196; font-size:10px; margin:16px 4px 0; line-height:1.5; }
+    .hidden { display:none !important; }
+    @media (max-width: 980px) { .layout { grid-template-columns:1fr; } .results-panel { min-height:400px; } }
+    @media (max-width: 600px) { .shell { padding:12px; } .topbar { padding:20px; flex-direction:column; } h1 { font-size:24px; } .carrier-pill { align-self:flex-start; } .grid2,.grid3 { grid-template-columns:1fr 1fr; } .results-head { align-items:flex-start; flex-direction:column; } .results-meta { text-align:left; } }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">Employee travel · standby intelligence</div>
+      <h1>United Standby Planner</h1>
+      <div class="subtitle">Compare United-operated itineraries, cabin availability, standby list position, party fit, and UADiscount fares.</div>
+    </div>
+    <div class="carrier-pill">UNITED AIRLINES ONLY</div>
+  </header>
+
+  <div class="sourcebar" id="sourceBar">
+    <div class="source-dot"></div>
+    <div><strong id="sourceTitle">Live United data source not connected</strong><p id="sourceText">This app does not invent seat counts or standby ranks. Connect an approved United data adapter on the server to retrieve live Flying Together / employee-travel data automatically.</p></div>
+  </div>
+
+  <main class="layout">
+    <section class="panel">
+      <div class="panel-head"><h2>Search criteria</h2><p>Search direct and connecting United itineraries.</p></div>
+      <div class="panel-body">
+        <div class="section-label">Airports</div>
+        <div class="field">
+          <label for="originInput">Origin airports</label>
+          <div class="airport-add"><input id="originInput" list="airportOptions" placeholder="Search airport code or city" autocomplete="off"><button type="button" class="secondary" data-add="origins">Add</button></div>
+          <div class="chips" id="originsChips"></div>
+        </div>
+        <div class="field">
+          <label for="destinationInput">Destination airports</label>
+          <div class="airport-add"><input id="destinationInput" list="airportOptions" placeholder="Search airport code or city" autocomplete="off"><button type="button" class="secondary" data-add="destinations">Add</button></div>
+          <div class="chips" id="destinationsChips"></div>
+          <div class="hint">For Top 30, leave one or both lists empty to search across the full permitted airport list.</div>
+        </div>
+        <datalist id="airportOptions"></datalist>
+
+        <div class="section-label">Outbound schedule</div>
+        <div class="grid2">
+          <div class="field"><label for="departDate">Departure date</label><input id="departDate" type="date"></div>
+          <div class="field"><label for="departTime">Departure time</label><input id="departTime" type="time" value="00:00"></div>
+          <div class="field"><label for="arriveDate">Arrival date</label><input id="arriveDate" type="date"></div>
+          <div class="field"><label for="arriveTime">Arrival time</label><input id="arriveTime" type="time" value="23:59"></div>
+        </div>
+        <div class="field">
+          <label>Trip type</label>
+          <div class="segmented">
+            <label><input type="radio" name="tripType" value="one-way" checked><span>One way</span></label>
+            <label><input type="radio" name="tripType" value="round-trip"><span>Round trip</span></label>
+          </div>
+        </div>
+        <div id="returnFields" class="hidden">
+          <div class="section-label">Return schedule</div>
+          <div class="grid2">
+            <div class="field"><label for="returnDepartDate">Return departure date</label><input id="returnDepartDate" type="date"></div>
+            <div class="field"><label for="returnDepartTime">Return departure time</label><input id="returnDepartTime" type="time" value="00:00"></div>
+            <div class="field"><label for="returnArriveDate">Return arrival date</label><input id="returnArriveDate" type="date"></div>
+            <div class="field"><label for="returnArriveTime">Return arrival time</label><input id="returnArriveTime" type="time" value="23:59"></div>
+          </div>
+        </div>
+
+        <div class="section-label">Routing</div>
+        <div class="field">
+          <label>Maximum stops per direction</label>
+          <div class="checks">
+            <label class="check"><input type="checkbox" name="stops" value="0" checked> Nonstop</label>
+            <label class="check"><input type="checkbox" name="stops" value="1" checked> 1 stop</label>
+            <label class="check"><input type="checkbox" name="stops" value="2" checked> 2 stops</label>
+          </div>
+        </div>
+
+        <div class="section-label">Party and pass</div>
+        <div class="grid2">
+          <div class="field"><label for="partySize">Party size</label><input id="partySize" type="number" min="1" max="9" step="1" value="1"></div>
+          <div class="field"><label for="passType">Pass type</label><select id="passType"><option value="personal">Personal pass</option><option value="vacation">Vacation pass</option></select></div>
+        </div>
+        <div class="toggleline">
+          <div><strong>Accompanied by United employee</strong><small>Changes the priority profile sent to the United source.</small></div>
+          <div class="segmented" style="max-width:150px"><label><input type="radio" name="accompanied" value="true" checked><span>Yes</span></label><label><input type="radio" name="accompanied" value="false"><span>No</span></label></div>
+        </div>
+        <div class="seniority">
+          <small>Calculated board date for outbound travel</small>
+          <div class="date" id="seniorityDate">—</div>
+          <small id="seniorityDetail">Base board date 07/08/1999; advances one calendar day per day from 12/24/2026.</small>
+        </div>
+
+        <div class="search-actions">
+          <button type="button" id="searchButton">Check flights</button>
+          <button type="button" id="top30Button" class="secondary">Find top 30 routes</button>
+        </div>
+        <div class="bottomnote">All searches are restricted to United Airlines and the airport list supplied for this app. Availability and priority must come from a connected, authorized source.</div>
+      </div>
+    </section>
+
+    <section class="panel results-panel">
+      <div class="results-head">
+        <div><h2 id="resultsTitle">Flight results</h2><p id="resultsSubtitle">Enter airports and travel details, then check availability.</p></div>
+        <div class="results-meta" id="resultsMeta">No search run</div>
+      </div>
+      <div id="resultsBody">
+        <div class="empty"><div class="empty-mark">UA</div><h3>Standby availability, by cabin</h3><p>Results will show every flight segment, open seats, standby passengers listed, your party’s United-priority rank, party fit, and UADiscount fare.</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const AIRPORTS = [
+  ["ADL","Adelaide"],["AMS","Amsterdam"],["ANC","Anchorage"],["ANU","Antigua"],["ATH","Athens"],["ATL","Atlanta"],["ASE","Aspen"],["AUA","Aruba"],["AVL","Asheville"],["AKL","Auckland"],["BGI","Bridgetown"],["BNA","Nashville"],["BER","Berlin"],["BIL","Billings"],["BNE","Brisbane"],["BOG","Bogotá"],["BOS","Boston"],["BRU","Brussels"],["BTV","Burlington"],["BUF","Buffalo"],["BWI","Baltimore"],["BZE","Belize City"],["CHC","Christchurch"],["CHS","Charleston"],["CLE","Cleveland"],["CLT","Charlotte"],["CMH","Columbus"],["CUN","Cancun"],["CUR","Curaçao"],["CVG","Cincinnati"],["CNY","Moab"],["CPT","Cape Town"],["DCA","Washington, D.C."],["DEN","Denver"],["DFW","Dallas"],["DRO","Durango"],["DTW","Detroit"],["DUB","Dublin"],["DXB","Dubai"],["EGE","Vail"],["EDI","Edinburgh"],["EWR","Newark / New York City"],["EZE","Buenos Aires"],["FAI","Fairbanks"],["FAT","Fresno"],["FCA","Kalispell"],["FLL","Fort Lauderdale"],["FRA","Frankfurt"],["GDL","Guadalajara"],["GEG","Spokane"],["GIG","Rio de Janeiro"],["GJT","Grand Junction"],["GSP","Greenville"],["GRR","Grand Rapids"],["GUA","Guatemala City"],["GVA","Geneva"],["HKG","Hong Kong"],["HNL","Honolulu"],["IAD","Washington, D.C."],["IAH","Houston"],["ICN","Seoul"],["IND","Indianapolis"],["JAC","Jackson Hole"],["JAX","Jacksonville"],["JNB","Johannesburg"],["KIX","Osaka"],["KOA","Kona"],["LAS","Las Vegas"],["LAX","Los Angeles"],["LHR","London"],["LIR","Liberia, Costa Rica"],["LIH","Lihue"],["LIM","Lima"],["LIS","Lisbon"],["MCI","Kansas City"],["MCO","Orlando"],["MEM","Memphis"],["MEL","Melbourne"],["MEX","Mexico City"],["MIA","Miami"],["MKE","Milwaukee"],["MNL","Manila"],["MRY","Monterey"],["MSO","Missoula"],["MSP","Minneapolis"],["MTJ","Montrose"],["MUC","Munich"],["MYR","Myrtle Beach"],["NAS","Nassau"],["NRT","Tokyo"],["MSY","New Orleans"],["ORD","Chicago"],["OGG","Kahului"],["OKC","Oklahoma City"],["OMA","Omaha"],["ORF","Norfolk"],["PBI","West Palm Beach"],["PDX","Portland"],["PHL","Philadelphia"],["PHX","Phoenix"],["PIT","Pittsburgh"],["PWM","Portland, Maine"],["PSP","Palm Springs"],["PUJ","Punta Cana"],["RDU","Raleigh"],["RDM","Redmond"],["RNO","Reno"],["RSW","Fort Myers"],["SAN","San Diego"],["SAT","San Antonio"],["SAV","Savannah"],["SBP","San Luis Obispo"],["SBA","Santa Barbara"],["SCL","Santiago"],["SEA","Seattle"],["SFO","San Francisco"],["SJC","San Jose"],["SJD","San José del Cabo"],["SJO","San José, Costa Rica"],["SLC","Salt Lake City"],["SMF","Sacramento"],["SIN","Singapore"],["STL","St. Louis"],["SRQ","Sarasota"],["SYD","Sydney"],["TPA","Tampa"],["TUS","Tucson"],["TYS","Knoxville"],["YVR","Vancouver"],["YYC","Calgary"],["YYZ","Toronto"],["YUL","Montreal"],["YHZ","Halifax"],["ZRH","Zurich"]
+];
+const CABINS = ["Polaris First","Polaris Business","Premium Plus","Economy Plus","Economy"];
+const BASE_BOARD_DATE = "1999-07-08";
+const ANCHOR_CALENDAR_DATE = "2026-12-24";
+const airportByCode = new Map(AIRPORTS.map(([code,name]) => [code,{code,name}]));
+const selections = {origins:[],destinations:[]};
+const el = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,"0");
+function dateUTC(s) { const [y,m,d] = s.split("-").map(Number); return Date.UTC(y,m-1,d); }
+function addDaysISO(iso, days) { const d = new Date(dateUTC(iso) + days*86400000); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`; }
+function fmtDate(iso) { if (!iso) return "—"; const [y,m,d] = iso.split("-"); return `${m}/${d}/${y}`; }
+function dayDiff(a,b) { return Math.round((dateUTC(a)-dateUTC(b))/86400000); }
+function todayISO() { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function effectiveBoardDate(travelDate) { return addDaysISO(BASE_BOARD_DATE, dayDiff(travelDate, ANCHOR_CALENDAR_DATE)); }
+function updateSeniority() {
+  const travelDate = el("departDate").value || todayISO();
+  const board = effectiveBoardDate(travelDate);
+  el("seniorityDate").textContent = fmtDate(board);
+  const d = dayDiff(travelDate, ANCHOR_CALENDAR_DATE);
+  el("seniorityDetail").textContent = `${d===0?"Today":d>0?`${d} day(s) after the anchor`:`${Math.abs(d)} day(s) before the anchor`} · base 07/08/1999 on 12/24/2026.`;
+}
+function initDates() {
+  const t = todayISO();
+  ["departDate","arriveDate","returnDepartDate","returnArriveDate"].forEach(id => el(id).value=t);
+  el("arriveTime").value="23:59"; el("returnArriveTime").value="23:59"; updateSeniority();
+}
+function buildDatalist() {
+  el("airportOptions").innerHTML = AIRPORTS.map(([c,n])=>`<option value="${c}">${c} — ${escapeHTML(n)}</option>`).join("");
+}
+function escapeHTML(v) { return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function parseAirport(text) {
+  const q = text.trim().toLowerCase();
+  if (!q) return null;
+  return AIRPORTS.find(([c,n])=>c.toLowerCase()===q || n.toLowerCase()===q || `${c} ${n}`.toLowerCase()===q) || null;
+}
+function renderChips(field) {
+  el(field+"Chips").innerHTML = selections[field].map(code=>{
+    const a=airportByCode.get(code);
+    return `<span class="chip">${a.code} · ${escapeHTML(a.name)} <button type="button" aria-label="Remove ${a.code}" data-remove="${field}" data-code="${a.code}">×</button></span>`;
+  }).join("");
+}
+function addAirport(field) {
+  const input = el(field==="origins"?"originInput":"destinationInput");
+  const a = parseAirport(input.value);
+  if (!a) { input.setCustomValidity("Choose an airport from the permitted list."); input.reportValidity(); input.setCustomValidity(""); return; }
+  if (!selections[field].includes(a[0])) selections[field].push(a[0]);
+  input.value=""; renderChips(field);
+}
+document.querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>addAirport(b.dataset.add)));
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-remove]"); if(!b) return;
+  selections[b.dataset.remove]=selections[b.dataset.remove].filter(c=>c!==b.dataset.code); renderChips(b.dataset.remove);
+});
+["originInput","destinationInput"].forEach(id=>el(id).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addAirport(id==="originInput"?"origins":"destinations");}}));
+document.querySelectorAll('input[name="tripType"]').forEach(r=>r.addEventListener("change",()=>el("returnFields").classList.toggle("hidden",document.querySelector('input[name="tripType"]:checked').value!=="round-trip")));
+el("departDate").addEventListener("change",updateSeniority);
+
+function getForm(top30=false) {
+  const tripType = document.querySelector('input[name="tripType"]:checked').value;
+  const stops = [...document.querySelectorAll('input[name="stops"]:checked')].map(x=>Number(x.value));
+  const partySize = Number(el("partySize").value);
+  if (!top30 && (!selections.origins.length || !selections.destinations.length)) throw new Error("Add at least one origin and one destination airport.");
+  if (!stops.length) throw new Error("Select at least one stop option.");
+  if (!Number.isInteger(partySize) || partySize<1 || partySize>9) throw new Error("Party size must be an integer from 1 to 9.");
+  if (tripType==="round-trip" && dateUTC(el("returnDepartDate").value)<dateUTC(el("departDate").value)) throw new Error("Return departure cannot be before outbound departure.");
+  const dep = el("departDate").value, arr=el("arriveDate").value;
+  const passenger = {
+    partySize,
+    passType: el("passType").value,
+    accompaniedByUnitedEmployee: document.querySelector('input[name="accompanied"]:checked').value==="true",
+    boardDate: effectiveBoardDate(dep),
+    boardDateRule: {baseBoardDate:BASE_BOARD_DATE, anchorCalendarDate:ANCHOR_CALENDAR_DATE, incrementDaysPerCalendarDay:1}
+  };
+  return {
+    carrier:"UA", searchMode:top30?"top30":"flights",
+    origins:[...selections.origins], destinations:[...selections.destinations],
+    tripType,
+    outbound:{departure:{date:dep,time:el("departTime").value},arrival:{date:arr,time:el("arriveTime").value}},
+    return:tripType==="round-trip"?{departure:{date:el("returnDepartDate").value,time:el("returnDepartTime").value},arrival:{date:el("returnArriveDate").value,time:el("returnArriveTime").value}}:null,
+    allowedStops:stops.sort((a,b)=>a-b), passenger,
+    airportUniverse:"provided-list-only", permittedAirports:AIRPORTS.map(([code])=>code)
+  };
+}
+function setLoading(top30) {
+  el("resultsTitle").textContent=top30?"Top 30 standby routes":"Flight results";
+  el("resultsSubtitle").textContent=top30?"Ranked by party fit across each segment and cabin, where source data supports it.":"United itineraries matching your search criteria.";
+  el("resultsMeta").textContent="Retrieving data…";
+  el("resultsBody").innerHTML='<div class="loading"><span class="spinner"></span> Requesting live United availability…</div>';
+  el("searchButton").disabled=el("top30Button").disabled=true;
+}
+function setReady() { el("searchButton").disabled=el("top30Button").disabled=false; }
+async function checkSource() {
+  try {
+    const r=await fetch("/api/status",{headers:{"Accept":"application/json"}});
+    const data=await r.json();
+    if(data.connected) {
+      el("sourceTitle").textContent="United data adapter connected";
+      el("sourceText").textContent=`Source: ${data.sourceName||"United employee-travel source"}. ${data.message||"Availability is retrieved through the configured server adapter."}`;
+      el("sourceBar").style.background="#eef8f1"; el("sourceBar").style.borderColor="#c8e4d1"; el("sourceDot").style.background="#278456";
+    } else {
+      el("sourceTitle").textContent="Live United data source not connected";
+      el("sourceText").textContent=data.message||"Configure an approved United data adapter on the server. No availability or ranking data will be simulated.";
+    }
+  } catch (_) {
+    el("sourceTitle").textContent="App server unavailable";
+    el("sourceText").textContent="Start this app with the included server. The browser UI does not connect directly to Flying Together or store United credentials.";
+  }
+}
+function dateTime(value) {
+  if (!value) return "—";
+  const d=new Date(value);
+  if (Number.isNaN(d.getTime())) return escapeHTML(value);
+  return d.toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+}
+function cabinData(seg,cabin) { return seg.cabins?.[cabin] || seg.cabins?.[cabin.replaceAll(" ","_")] || null; }
+function rankText(c) {
+  if (!c) return "—";
+  if (c.partyRankFirst!=null && c.partyRankLast!=null) return `#${escapeHTML(c.partyRankFirst)}–${escapeHTML(c.partyRankLast)}`;
+  if (c.partyRank!=null) return `#${escapeHTML(c.partyRank)}`;
+  return c.rankStatus==="not_listed"?"Not listed":"Pending";
+}
+function partyFit(c) {
+  if (!c || c.openSeats==null || c.partyRankLast==null) return {label:"Unknown",cls:"unknown"};
+  return c.openSeats>=c.partyRankLast?{label:"Fits",cls:"yes"}:{label:"Does not fit",cls:"no"};
+}
+function routeMetrics(route,partySize) {
+  const segments=(route.journeys||[]).flatMap(j=>j.segments||[]);
+  const metrics=CABINS.map(cabin=>{
+    const values=segments.map(s=>cabinData(s,cabin));
+    if(!values.length || values.some(v=>!v || v.openSeats==null || v.partyRankLast==null)) return null;
+    const margin=Math.min(...values.map(v=>Number(v.openSeats)-Number(v.partyRankLast)));
+    const minSeats=Math.min(...values.map(v=>Number(v.openSeats)));
+    return {cabin,margin,minSeats,fit:margin>=0};
+  }).filter(Boolean).sort((a,b)=>b.margin-a.margin || b.minSeats-a.minSeats);
+  if(!metrics.length) return {score:null,bestCabin:null,fit:null};
+  return {score:metrics[0].margin,bestCabin:metrics[0].cabin,fit:metrics[0].fit};
+}
+function renderCabinTable(seg) {
+  const rows=CABINS.map(cabin=>{
+    const c=cabinData(seg,cabin); const fit=partyFit(c);
+    return `<tr><td>${escapeHTML(cabin)}</td><td>${c?.openSeats==null?"—":escapeHTML(c.openSeats)}</td><td>${c?.standbyListed==null?"—":escapeHTML(c.standbyListed)}</td><td>${rankText(c)}</td><td>${c?.priorityLabel?escapeHTML(c.priorityLabel):"—"}</td><td class="fit ${fit.cls}">${fit.label}</td></tr>`;
+  }).join("");
+  return `<div class="cabin-wrap"><table><thead><tr><th>Cabin</th><th>Open seats</th><th>Standby listed</th><th>Your party rank</th><th>Priority profile</th><th>Party fit</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function renderRoute(route,index,partySize,top30=false) {
+  const metrics=routeMetrics(route,partySize);
+  const segments=(route.journeys||[]).flatMap(j=>j.segments||[]);
+  const first=segments[0],last=segments[segments.length-1];
+  const origin=first?.origin?.code||first?.from||route.origin||"—";
+  const dest=last?.destination?.code||last?.to||route.destination||"—";
+  const stopCount=segments.reduce((n,s)=>n+(Number(s.stops)||0),0);
+  const fare=route.uaDiscountFare?.display || (route.uaDiscountFare?.amount!=null?`${route.uaDiscountFare.currency||"USD"} ${route.uaDiscountFare.amount}`:"Not returned");
+  const journeyHtml=(route.journeys||[]).map(j=>{
+    const segHtml=(j.segments||[]).map(s=>{
+      const from=s.origin?.code||s.from||"—",to=s.destination?.code||s.to||"—";
+      const f=s.flightNumber?`UA ${escapeHTML(s.flightNumber)}`:"United flight";
+      const stops=Number(s.stops)||0;
+      return `<div class="segment"><div class="segment-head"><span>${f} · ${escapeHTML(from)} → ${escapeHTML(to)}</span><span>${dateTime(s.departure)} – ${dateTime(s.arrival)}</span></div><div class="segment-sub">${stops===0?"Nonstop":`${stops} stop(s)`} · ${escapeHTML(s.aircraft||"Aircraft not returned")}</div>${renderCabinTable(s)}</div>`;
+    }).join("");
+    return `<div class="journey"><div class="journey-head">${escapeHTML(j.direction||"Journey")}</div>${segHtml||"<div class='hint'>No segment detail returned.</div>"}</div>`;
+  }).join("");
+  const scoreLabel=metrics.score==null?"Rank unavailable":metrics.fit?`Party fits · ${metrics.bestCabin}`:`Best cabin: ${metrics.bestCabin} · short by ${Math.abs(metrics.score)} seat(s)`;
+  return `<article class="route-card"><div class="route-top"><div><div class="route-title">${escapeHTML(origin)} → ${escapeHTML(dest)}</div><div class="route-sub">${segments.length} segment(s) · ${stopCount} connection stop(s) · ${escapeHTML(route.routeId||"United itinerary")}</div>${top30?`<span class="rank-badge">Candidate ${index+1}</span>`:""}</div><div class="route-right"><div class="fare">${escapeHTML(fare)}<small>UADiscount fare · ${escapeHTML(route.fareNote||"per passenger, if returned")}</small></div><span class="rank-badge">${escapeHTML(scoreLabel)}</span></div></div>${journeyHtml}<div class="footnote">${route.sourceUpdatedAt?`Availability source updated ${dateTime(route.sourceUpdatedAt)}.`:"Availability timestamp not returned."} ${route.notes?escapeHTML(route.notes):""}</div></article>`;
+}
+function renderResults(data,top30,request) {
+  const routes=Array.isArray(data.routes)?data.routes:[];
+  let sorted=routes.slice();
+  if(top30) sorted.sort((a,b)=>{
+    const ma=routeMetrics(a,request.passenger.partySize), mb=routeMetrics(b,request.passenger.partySize);
+    if(ma.score==null && mb.score==null) return 0;
+    if(ma.score==null) return 1; if(mb.score==null) return -1;
+    return mb.score-ma.score;
+  });
+  if(top30) sorted=sorted.slice(0,30);
+  const sourceTime=data.source?.retrievedAt?`Retrieved ${dateTime(data.source.retrievedAt)}`:"Source retrieval time unavailable";
+  el("resultsMeta").textContent=`${sorted.length} route(s) · ${sourceTime}`;
+  if(!sorted.length) {
+    el("resultsBody").innerHTML='<div class="empty"><div class="empty-mark">—</div><h3>No matching United itineraries returned</h3><p>The connected source returned no routes for these criteria. Try a wider time window, more stop options, or different airports.</p></div>';
+    return;
+  }
+  const missingRank=sorted.some(r=>routeMetrics(r,request.passenger.partySize).score==null);
+  const warning=top30&&missingRank?'<div class="notice">Some results do not include both open-seat counts and the final standby position for your party on every segment. Those routes cannot be reliably ranked for party fit and are shown after fully ranked routes.</div>':"";
+  el("resultsBody").innerHTML=`${warning}<div class="results-list">${sorted.map((r,i)=>renderRoute(r,i,request.passenger.partySize,top30)).join("")}</div>`;
+}
+async function runSearch(top30) {
+  let request;
+  try { request=getForm(top30); }
+  catch(e) { el("resultsBody").innerHTML=`<div class="error">${escapeHTML(e.message)}</div>`; return; }
+  setLoading(top30);
+  try {
+    const response=await fetch("/api/standby/search",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(request)});
+    const data=await response.json();
+    if(!response.ok) {
+      const msg=data.message||data.error||`Source request failed (${response.status}).`;
+      el("resultsMeta").textContent="No live result";
+      el("resultsBody").innerHTML=`<div class="error"><strong>Live availability unavailable.</strong><br>${escapeHTML(msg)}${data.code?`<br><small>Code: ${escapeHTML(data.code)}</small>`:""}</div>`;
+      if(data.code==="SOURCE_NOT_CONFIGURED") await checkSource();
+      return;
+    }
+    renderResults(data,top30,request);
+  } catch(e) {
+    el("resultsMeta").textContent="Connection error";
+    el("resultsBody").innerHTML=`<div class="error">Could not reach the app server. ${escapeHTML(e.message)}</div>`;
+  } finally { setReady(); }
+}
+el("searchButton").addEventListener("click",()=>runSearch(false));
+el("top30Button").addEventListener("click",()=>runSearch(true));
+initDates(); buildDatalist(); checkSource();
+</script>
+</body>
+</html>
